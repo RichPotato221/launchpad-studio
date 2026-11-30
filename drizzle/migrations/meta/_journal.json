@@ -78,6 +78,13 @@
       "when": 1795105405731,
       "tag": "0010_restrict_notify_queue_insert",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796035561893,
+      "tag": "0011_tighten_open_read_rules",
+      "breakpoints": true
     }
   ]
 }

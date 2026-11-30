@@ -1,0 +1,18 @@
+DROP POLICY IF EXISTS "all authenticated can read share counts" ON public.announcement_shares;
+CREATE POLICY "approved members read shares" ON public.announcement_shares FOR SELECT TO authenticated USING (public.is_approved_member(auth.uid()));
+DROP POLICY IF EXISTS "announcement_likes_read" ON public.announcement_likes;
+CREATE POLICY "announcement_likes_read" ON public.announcement_likes FOR SELECT TO authenticated USING (public.is_approved_member(auth.uid()));
+DROP POLICY IF EXISTS "announcement_media_read" ON public.announcement_media;
+CREATE POLICY "announcement_media_read" ON public.announcement_media FOR SELECT TO authenticated USING (public.is_approved_member(auth.uid()));
+DROP POLICY IF EXISTS "announcement_views_read" ON public.announcement_views;
+DROP POLICY IF EXISTS "anon read departments" ON public.departments;
+DROP POLICY IF EXISTS "auth read departments" ON public.departments;
+CREATE POLICY "signed in read departments" ON public.departments FOR SELECT TO authenticated USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "Authenticated can read branches" ON public.branches;
+CREATE POLICY "Signed in can read branches" ON public.branches FOR SELECT TO authenticated USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "service role writes sync logs" ON public.sync_logs;
+DROP POLICY IF EXISTS "avatar_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "avatars_public_read" ON storage.objects;
+CREATE POLICY "avatars_member_read" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'avatars' AND (owner = auth.uid() OR public.is_approved_member(auth.uid())));
+DROP POLICY IF EXISTS "announcement_media_public_read" ON storage.objects;
+CREATE POLICY "announcement_media_member_read" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'announcement-media' AND (owner = auth.uid() OR public.is_approved_member(auth.uid())));
