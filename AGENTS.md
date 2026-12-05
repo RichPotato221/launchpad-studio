@@ -16,3 +16,4 @@
 - Financial attachments store object paths and obtain short-lived viewing links on demand so saved references do not expire.
 - FinanceWorkspace is only a compatibility wrapper for FinanceCenter so there is one maintained Finance dashboard.
 - Department resource file reads must require approved uploader ownership or a matching RLS-visible resource record, so file sharing follows department permissions.
+- Registration loads active department identifiers and names through get_signup_departments, not the protected departments table, so signed-out applicants can choose without exposing full records.

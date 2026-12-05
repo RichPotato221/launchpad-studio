@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { fetchDepartments } from "@/lib/portal";
+import { fetchSignupDepartments } from "@/lib/portal";
 import logo from "@/assets/trog-logo.png";
 import { notifyPendingApproval } from "@/lib/notifyApproval.functions";
 import { lovable } from "@/integrations/lovable";
@@ -59,7 +59,7 @@ function AuthPage() {
   const [requestedRole, setRequestedRole] = useState("");
   const [pendingMsg, setPendingMsg] = useState(false);
   const [deptSearch, setDeptSearch] = useState("");
-  const depts = useQuery({ queryKey: ["departments"], queryFn: fetchDepartments });
+  const depts = useQuery({ queryKey: ["signup-departments"], queryFn: fetchSignupDepartments });
   const filteredDepts = [...(depts.data ?? [])]
     .sort((a, b) => a.name.localeCompare(b.name))
     .filter((d) => d.name.toLowerCase().includes(deptSearch.trim().toLowerCase()));

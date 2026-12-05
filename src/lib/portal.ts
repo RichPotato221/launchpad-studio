@@ -37,6 +37,13 @@ export async function fetchDepartments() {
   return data;
 }
 
+/** Public registration choices; full department records remain signed-in only. */
+export async function fetchSignupDepartments() {
+  const { data, error } = await supabase.rpc("get_signup_departments");
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function fetchDepartment(slug: string) {
   const { data, error } = await supabase.from("departments").select("*").eq("slug", slug).maybeSingle();
   if (error) throw error;
