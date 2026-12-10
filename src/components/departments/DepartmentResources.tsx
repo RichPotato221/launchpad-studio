@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DocumentViewer, type ViewerFile } from "@/components/DocumentViewer";
+import { isCompletePdfFile, resourceFileName } from "@/lib/departmentResources";
+import { Download, Eye } from "lucide-react";
 import { toast } from "sonner";
 
 export function DepartmentResources({ slug }: { slug: string }) {
@@ -46,10 +49,69 @@ export function DepartmentResources({ slug }: { slug: string }) {
   const [category, setCategory] = useState(categories[0]);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ file: ViewerFile; doc: any } | null>(null);
+
+  const downloadDoc = async (d: any) => {
+    const fileName = resourceFileName(d.storage_path, d.title);
+    setDownloadingId(d.id);
+    try {
+      if (d.storage_path) {
+        const { data, error } = await supabase.storage
+          .from("department-resources")
+          .createSignedUrl(d.storage_path, 60, { download: fileName });
+        if (error || !data?.signedUrl) throw error ?? new Error("Could not prepare download.");
+        const a = document.createElement("a");
+        a.href = data.signedUrl;
+        a.rel = "noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      if (d.file_url) {
+        window.open(d.file_url, "_blank", "noreferrer");
+        return;
+      }
+      toast.error("No file is attached to this document.");
+    } catch (err: any) {
+      toast.error(err?.message ?? "Could not download this document.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const openViewer = async (d: any) => {
+    const fileName = resourceFileName(d.storage_path, d.title);
+    let url = d.file_url ?? "";
+    if (d.storage_path) {
+      const { data, error } = await supabase.storage
+        .from("department-resources")
+        .createSignedUrl(d.storage_path, 60 * 60);
+      if (data?.signedUrl) url = data.signedUrl;
+      else if (error && !url) {
+        toast.error(error.message ?? "Could not open this document.");
+        return;
+      }
+    }
+    if (!url) {
+      toast.error("No file is attached to this document.");
+      return;
+    }
+    setViewer({
+      file: { title: d.title, fileName, fileType: fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : null, url },
+      doc: d,
+    });
+  };
 
   const upload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return toast.error("Choose a file first.");
+    if (file.size === 0) return toast.error("That file is empty.");
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (isPdf && !(await isCompletePdfFile(file))) {
+      return toast.error("This PDF looks incomplete or damaged. Please choose a complete PDF file.");
+    }
     setBusy(true);
     try {
       const path = `${slug}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, "_")}`;
@@ -103,18 +165,32 @@ export function DepartmentResources({ slug }: { slug: string }) {
           <ul className="mt-4 grid gap-3 md:grid-cols-2">
             {(docs.data ?? []).map((d: any) => (
               <li key={d.id} className="rounded border border-border p-4">
-                <a href={d.file_url} target="_blank" rel="noreferrer" className="font-serif text-lg hover:underline">
+                <button type="button" onClick={() => openViewer(d)} className="text-left font-serif text-lg hover:underline">
                   {d.title}
-                </a>
+                </button>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {d.category ? `${d.category} · ` : ""}Added {new Date(d.created_at).toLocaleDateString()}
                 </p>
                 {d.notes && <p className="mt-2 text-sm text-muted-foreground">{d.notes}</p>}
-                {access.data?.isChair && (
-                  <Button variant="ghost" size="sm" className="mt-2 h-7 px-2 text-xs" onClick={() => remove(d)}>
-                    Remove
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => openViewer(d)}>
+                    <Eye className="h-3.5 w-3.5" /> View
                   </Button>
-                )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    disabled={downloadingId === d.id}
+                    onClick={() => downloadDoc(d)}
+                  >
+                    <Download className="h-3.5 w-3.5" /> {downloadingId === d.id ? "Preparing…" : "Download"}
+                  </Button>
+                  {access.data?.isChair && (
+                    <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => remove(d)}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -140,6 +216,14 @@ export function DepartmentResources({ slug }: { slug: string }) {
           </p>
         )}
       </Card>
+      <DocumentViewer
+        file={viewer?.file ?? null}
+        open={!!viewer}
+        onOpenChange={(open) => {
+          if (!open) setViewer(null);
+        }}
+        onDownload={viewer ? () => downloadDoc(viewer.doc) : undefined}
+      />
     </div>
   );
 }
